@@ -69,13 +69,21 @@ class PCAutomation:
             'google chrome': 'google-chrome',
             'firefox': 'firefox',
             'chromium': 'chromium-browser',
+            'brave': 'brave-browser',
             'vs code': 'code',
             'visual studio code': 'code',
+            'code': 'code',
             'spotify': 'spotify',
             'terminal': 'gnome-terminal',
             'file manager': 'nautilus',
+            'files': 'nautilus',
             'text editor': 'gedit',
+            'editor': 'gedit',
+            'notepad': 'gedit',
             'calculator': 'gnome-calculator',
+            'vlc': 'vlc',
+            'thunderbird': 'thunderbird',
+            'gimp': 'gimp',
         }
     
     def open_app(self, app_name):
@@ -141,12 +149,15 @@ class PCAutomation:
         """Open Linux applications"""
         for key, cmd in self.linux_apps.items():
             if key in app_name:
-                result = os.system(f"{cmd} & 2>/dev/null")
+                # Check if command exists before running
+                result = os.system(f"which {cmd} > /dev/null 2>&1")
                 if result == 0:
+                    # Command exists, launch it
+                    os.system(f"{cmd} & 2>/dev/null")
                     print(f"✅ Opened: {cmd}")
                     return True
                 else:
-                    print(f"⚠️ Could not open: {cmd}")
+                    print(f"⚠️ Application not found: {cmd}")
                     return False
         
         return False

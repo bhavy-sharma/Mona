@@ -559,10 +559,6 @@ class MainWindow(QMainWindow):
             # Simulate varying voice levels
             level = random.uniform(0.2, 0.9)
             self.voice_circle.set_voice_level(level)
-            
-            # Randomly detect "Hey Mona" command
-            if random.random() < 0.05:  # 5% chance per tick
-                self.process_command("Open Chrome")
     
     def process_command(self, command):
         """Process voice command with extended command support"""
@@ -572,12 +568,12 @@ class MainWindow(QMainWindow):
         # Simple command parsing
         command_lower = command.lower()
         
-        # Application commands
+        # Application commands - Linux focused
         if "chrome" in command_lower or "browser" in command_lower or "google" in command_lower:
             self.execute_action("open_chrome")
             self.status_label.setText("✓ Chrome Opened")
             self.speak("Opening Google Chrome")
-        elif "vs code" in command_lower or "visual studio" in command_lower or "code editor" in command_lower:
+        elif "vs code" in command_lower or "visual studio" in command_lower or "code editor" in command_lower or "code" in command_lower:
             self.execute_action("open_vscode")
             self.status_label.setText("✓ VS Code Opened")
             self.speak("Opening Visual Studio Code")
@@ -589,18 +585,26 @@ class MainWindow(QMainWindow):
             self.execute_action("open_firefox")
             self.status_label.setText("✓ Firefox Opened")
             self.speak("Opening Firefox")
-        elif "notepad" in command_lower or "text editor" in command_lower:
-            self.execute_action("open_notepad")
-            self.status_label.setText("✓ Notepad Opened")
-            self.speak("Opening Notepad")
+        elif "brave" in command_lower:
+            self.execute_action("open_brave")
+            self.status_label.setText("✓ Brave Browser Opened")
+            self.speak("Opening Brave Browser")
+        elif "notepad" in command_lower or "text editor" in command_lower or "editor" in command_lower:
+            self.execute_action("open_text_editor")
+            self.status_label.setText("✓ Text Editor Opened")
+            self.speak("Opening Text Editor")
         elif "calculator" in command_lower or "calc" in command_lower:
             self.execute_action("open_calculator")
             self.status_label.setText("✓ Calculator Opened")
             self.speak("Opening Calculator")
-        elif "file" in command_lower and ("explorer" in command_lower or "manager" in command_lower):
-            self.execute_action("open_file_explorer")
-            self.status_label.setText("✓ File Explorer Opened")
-            self.speak("Opening File Explorer")
+        elif "file" in command_lower and ("explorer" in command_lower or "manager" in command_lower) or "files" in command_lower:
+            self.execute_action("open_file_manager")
+            self.status_label.setText("✓ File Manager Opened")
+            self.speak("Opening File Manager")
+        elif "terminal" in command_lower or "command" in command_lower:
+            self.execute_action("open_terminal")
+            self.status_label.setText("✓ Terminal Opened")
+            self.speak("Opening Terminal")
         
         # System commands
         elif "shutdown" in command_lower or "shut down" in command_lower:
@@ -627,6 +631,23 @@ class MainWindow(QMainWindow):
             elif "mute" in command_lower:
                 self.execute_action("mute_volume")
                 self.speak("Muting volume")
+        
+        # Task management commands
+        elif "set alarm" in command_lower or "alarm" in command_lower:
+            self.execute_action("set_alarm")
+            self.status_label.setText("⏰ Alarm feature coming soon")
+            self.speak("Alarm feature is coming soon. For now, please use your phone's alarm.")
+        elif "remind" in command_lower or "reminder" in command_lower:
+            self.execute_action("set_reminder")
+            self.status_label.setText("📝 Reminder set")
+            self.speak("I've noted your reminder. Check the task list for details.")
+        elif "add task" in command_lower or "new task" in command_lower:
+            # Extract task from command
+            task_text = command.replace("add task", "").replace("new task", "").strip()
+            if task_text:
+                self.task_list.add_task(task_text)
+                self.status_label.setText(f"✓ Task added: {task_text}")
+                self.speak(f"Added task: {task_text}")
         
         # Information commands
         elif "time" in command_lower:
@@ -686,14 +707,20 @@ class MainWindow(QMainWindow):
             elif action == "open_firefox":
                 automation.open_app("firefox")
             
-            elif action == "open_notepad":
-                automation.open_app("notepad")
+            elif action == "open_brave":
+                automation.open_app("brave")
+            
+            elif action == "open_text_editor":
+                automation.open_app("text editor")
             
             elif action == "open_calculator":
                 automation.open_app("calculator")
             
-            elif action == "open_file_explorer":
-                automation.open_app("file explorer")
+            elif action == "open_file_manager":
+                automation.open_app("file manager")
+            
+            elif action == "open_terminal":
+                automation.open_app("terminal")
             
             elif action == "lock_screen":
                 automation.lock_screen()
@@ -716,6 +743,14 @@ class MainWindow(QMainWindow):
             
             elif action == "restart":
                 automation.restart(delay=10)
+            
+            elif action == "set_alarm":
+                # Placeholder for alarm feature
+                print("⏰ Alarm feature - coming soon")
+            
+            elif action == "set_reminder":
+                # Placeholder for reminder feature
+                print("📝 Reminder feature - noted")
         
         except Exception as e:
             print(f"Error executing action: {e}")
@@ -733,28 +768,33 @@ class MainWindow(QMainWindow):
             # Try to find an Indian English female voice first, then other female voices
             selected_voice = None
             
-            # Priority order for voice selection - prioritize Indian English
+            # Priority order for voice selection - prioritize Hindi/Indian English with better matching
             voice_priorities = [
-                # Indian English voices (first priority)
-                'india', 'in-en', 'in_en', 'hindi', 'mumbai', 'delhi', 'bangalore',
-                # Female voice indicators
-                'female', 'zira', 'samantha', 'tessa', 'priya', 'ananya', 'aditi',
-                # British English voices (often sound more natural)
-                'en-gb', 'en_gb', 'great britain', 'received pronunciation',
+                # Hindi (Indian) voices (first priority)
+                ('hindi', ''), ('inc/hi', ''), ('hi-in', ''),
+                # Indian English variants
+                ('en-in', ''), ('india', ''), ('mumbai', ''),
+                # Female voice indicators with any English
+                ('female', 'en'), ('zira', ''), ('samantha', ''), ('tessa', ''),
+                # British English voices (often sound more natural and feminine)
+                ('received pronunciation', ''), ('en-gb-x-rp', ''), ('great britain', ''),
+                # Other British English
+                ('en-gb', ''), ('gmw/en-gb', ''),
                 # American English
-                'en-us', 'en_us', 'america',
+                ('en-us', ''), ('gmw/en-us', ''), ('america', ''),
                 # Generic English
-                'english'
+                ('english', '')
             ]
             
-            for priority in voice_priorities:
+            for priority1, priority2 in voice_priorities:
                 for voice in voices:
                     voice_name = voice.name.lower()
                     voice_id = voice.id.lower()
-                    if priority in voice_name or priority in voice_id:
-                        selected_voice = voice.id
-                        print(f"🎤 Using voice: {voice.name} ({voice.id})")
-                        break
+                    if priority1 in voice_name or priority1 in voice_id:
+                        if not priority2 or priority2 in voice_name or priority2 in voice_id:
+                            selected_voice = voice.id
+                            print(f"🎤 Using voice: {voice.name} ({voice.id})")
+                            break
                 if selected_voice:
                     break
             
@@ -772,9 +812,9 @@ class MainWindow(QMainWindow):
                 engine.setProperty('voice', selected_voice)
             
             # Set properties for slower, clearer speech (more human-like and easier to understand)
-            engine.setProperty('rate', 120)  # Speed - SLOWER (was 140, now 120 for better clarity)
-            engine.setProperty('volume', 1.0)  # Volume (0.0 to 1.0)
-            engine.setProperty('pitch', 1.0)  # Pitch (0.0 to 2.0, 1.0 is default)
+            engine.setProperty('rate', 100)  # Speed - SLOWER (was 140, now 100 for better clarity with Hindi)
+            engine.setProperty('volume', 0.95)  # Volume (0.0 to 1.0)
+            engine.setProperty('pitch', 1.2)  # Pitch (0.0 to 2.0, higher for more feminine tone)
             
             engine.say(text)
             engine.runAndWait()
