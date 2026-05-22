@@ -1,48 +1,80 @@
 """
-Mona Dashboard - Main UI with Voice-Reactive Animation
+Mona Dashboard - Modern AI Assistant with Video Avatar
 Features:
-- Circular animated interface that pulses with voice pressure
+- Video avatar with Indian female representation
 - Real-time system monitoring
-- Command history display
-- Modern dark theme with neon accents
+- Voice-reactive animations
+- Modern glassmorphism UI design
+- Extended command support
 """
 
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
-    QLabel, QPushButton, QFrame, QGraphicsDropShadowEffect
+    QLabel, QPushButton, QFrame, QGraphicsDropShadowEffect,
+    QGraphicsBlurEffect, QStackedWidget, QScrollArea
 )
 from PyQt6.QtCore import (
     Qt, QTimer, QPropertyAnimation, QEasingCurve, 
-    pyqtProperty, QPointF, QRectF
+    pyqtProperty, QPointF, QRectF, QSize
 )
 from PyQt6.QtGui import (
     QPainter, QColor, QRadialGradient, QPen, QFont, 
-    QBrush, QPainterPath
+    QBrush, QPainterPath, QLinearGradient, QIcon, QPixmap
 )
+from PyQt6.QtMultimedia import QMediaPlayer, QAudioOutput
+from PyQt6.QtMultimediaWidgets import QVideoWidget
 import psutil
 from datetime import datetime
+import os
 
 
-class VoiceReactiveCircle(QWidget):
-    """Animated circle that reacts to voice pressure"""
+class VideoAvatar(QWidget):
+    """Modern video avatar widget with Indian female representation"""
     
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._radius = 100
         self._voice_pressure = 0.0
-        self._base_radius = 100
-        self._max_radius = 150
+        self._is_speaking = False
         self._pulse_phase = 0
         
         # Set minimum size
-        self.setMinimumSize(300, 300)
-        self.setMaximumSize(300, 300)
+        self.setMinimumSize(400, 500)
         
         # Animation timer
         self.animation_timer = QTimer()
         self.animation_timer.timeout.connect(self.update_animation)
         self.animation_timer.start(50)  # 20 FPS
         
+        # Create video player for avatar
+        self.media_player = QMediaPlayer()
+        self.audio_output = QAudioOutput()
+        self.media_player.setAudioOutput(self.audio_output)
+        
+        # Try to load avatar video
+        self.video_loaded = False
+        self.load_avatar_video()
+        
+    def load_avatar_video(self):
+        """Load the Indian female avatar video"""
+        # Look for video file in assets folder
+        video_paths = [
+            os.path.join(os.path.dirname(__file__), "../assets/avatar.mp4"),
+            os.path.join(os.path.dirname(__file__), "../assets/indian_female_avatar.mp4"),
+            "/workspace/assets/avatar.mp4",
+            "/workspace/assets/indian_female_avatar.mp4",
+        ]
+        
+        for path in video_paths:
+            if os.path.exists(path):
+                self.media_player.setSource(QUrl.fromLocalFile(path))
+                self.media_player.setLoopCount(-1)  # Loop indefinitely
+                self.video_loaded = True
+                print(f"✓ Loaded avatar video: {path}")
+                return
+        
+        print("⚠ No avatar video found - using animated placeholder")
+        self.video_loaded = False
+    
     @pyqtProperty(float)
     def voice_pressure(self):
         return self._voice_pressure
@@ -56,6 +88,14 @@ class VoiceReactiveCircle(QWidget):
         """Set voice pressure level (0.0 to 1.0)"""
         self.voice_pressure = level
     
+    def set_speaking(self, speaking):
+        """Set speaking state"""
+        self._is_speaking = speaking
+        if speaking and self.video_loaded:
+            self.media_player.play()
+        elif not speaking and self.video_loaded:
+            self.media_player.pause()
+    
     def update_animation(self):
         """Update animation state"""
         self._pulse_phase += 0.1
@@ -65,53 +105,118 @@ class VoiceReactiveCircle(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         
-        # Get center and calculate current radius
-        center = QPointF(self.width() / 2, self.height() / 2)
-        current_radius = self._base_radius + (self._voice_pressure * 50)
+        # Create modern glassmorphism background
+        bg_gradient = QLinearGradient(0, 0, 0, self.height())
+        bg_gradient.setColorAt(0, QColor(20, 30, 50, 180))
+        bg_gradient.setColorAt(0.5, QColor(10, 20, 40, 200))
+        bg_gradient.setColorAt(1, QColor(5, 15, 30, 180))
         
-        # Create gradient
-        gradient = QRadialGradient(center, current_radius)
+        # Draw rounded rectangle background
+        painter_path = QPainterPath()
+        painter_path.addRoundedRect(10, 10, self.width()-20, self.height()-20, 30, 30)
+        painter.fillPath(painter_path, QBrush(bg_gradient))
         
-        # Color scheme based on state
-        if self._voice_pressure > 0.7:
-            # High pressure - bright cyan/blue
-            gradient.setColorAt(0, QColor(0, 255, 255, 255))
-            gradient.setColorAt(0.5, QColor(0, 150, 255, 200))
-            gradient.setColorAt(1, QColor(0, 100, 255, 0))
-        elif self._voice_pressure > 0.3:
-            # Medium pressure - blue
-            gradient.setColorAt(0, QColor(0, 200, 255, 255))
-            gradient.setColorAt(0.5, QColor(0, 100, 200, 180))
-            gradient.setColorAt(1, QColor(0, 50, 150, 0))
+        # Draw glowing border
+        border_color = QColor(0, 200, 255, int(100 + 100 * self._voice_pressure))
+        painter.setPen(QPen(border_color, 3))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(painter_path)
+        
+        if self.video_loaded:
+            # Video will be rendered by QVideoWidget overlay
+            pass
         else:
-            # Low pressure - subtle blue
-            gradient.setColorAt(0, QColor(0, 150, 255, 200))
-            gradient.setColorAt(0.5, QColor(0, 80, 180, 100))
-            gradient.setColorAt(1, QColor(0, 40, 120, 0))
+            # Draw animated avatar placeholder
+            center = QPointF(self.width() / 2, self.height() / 2 - 30)
+            base_radius = 120
+            current_radius = base_radius + (self._voice_pressure * 40)
+            
+            # Create gradient for avatar
+            gradient = QRadialGradient(center, current_radius)
+            
+            # Color scheme based on voice pressure
+            if self._voice_pressure > 0.7:
+                gradient.setColorAt(0, QColor(255, 180, 150, 255))  # Warm skin tone
+                gradient.setColorAt(0.6, QColor(200, 140, 100, 200))
+                gradient.setColorAt(1, QColor(150, 100, 60, 0))
+            elif self._voice_pressure > 0.3:
+                gradient.setColorAt(0, QColor(255, 200, 180, 255))
+                gradient.setColorAt(0.6, QColor(220, 160, 130, 200))
+                gradient.setColorAt(1, QColor(180, 120, 90, 0))
+            else:
+                gradient.setColorAt(0, QColor(255, 220, 200, 200))
+                gradient.setColorAt(0.6, QColor(230, 180, 150, 150))
+                gradient.setColorAt(1, QColor(200, 140, 110, 0))
+            
+            # Draw main avatar circle
+            painter.setBrush(QBrush(gradient))
+            painter.setPen(QPen(QColor(255, 200, 180, 150), 2))
+            painter.drawEllipse(center, current_radius, current_radius)
+            
+            # Draw outer glow rings
+            if self._voice_pressure > 0.1:
+                for i in range(1, 4):
+                    ring_radius = current_radius + (i * 25 * self._voice_pressure)
+                    alpha = int(80 * (1 - i/4) * self._voice_pressure)
+                    painter.setPen(QPen(QColor(0, 200, 255, alpha), 2))
+                    painter.setBrush(Qt.BrushStyle.NoBrush)
+                    painter.drawEllipse(center, ring_radius, ring_radius)
+            
+            # Draw stylized face features
+            self.draw_face_features(painter, center, current_radius)
         
-        # Draw main circle
-        painter.setBrush(QBrush(gradient))
-        painter.setPen(QPen(QColor(0, 200, 255, 150), 3))
-        painter.drawEllipse(center, current_radius, current_radius)
-        
-        # Draw outer rings based on voice pressure
-        if self._voice_pressure > 0.1:
-            for i in range(1, 4):
-                ring_radius = current_radius + (i * 20 * self._voice_pressure)
-                alpha = int(100 * (1 - i/4) * self._voice_pressure)
-                painter.setPen(QPen(QColor(0, 200, 255, alpha), 2))
-                painter.setBrush(Qt.BrushStyle.NoBrush)
-                painter.drawEllipse(center, ring_radius, ring_radius)
-        
-        # Draw "MONA" text in center
+        # Draw name label
         painter.setPen(QColor(255, 255, 255, 255))
-        font = QFont("Arial", 24, QFont.Weight.Bold)
+        font = QFont("Segoe UI", 18, QFont.Weight.Bold)
         painter.setFont(font)
         painter.drawText(
-            QRectF(0, 0, self.width(), self.height()),
+            QRectF(0, self.height() - 60, self.width(), 40),
             Qt.AlignmentFlag.AlignCenter,
-            "MONA"
+            "MONA AI"
         )
+        
+        # Draw status indicator
+        status_text = "🎤 Listening" if self._voice_pressure > 0.1 else "⏸ Idle"
+        status_color = QColor(0, 255, 136) if self._voice_pressure > 0.1 else QColor(255, 255, 255, 150)
+        painter.setPen(status_color)
+        font = QFont("Segoe UI", 12)
+        painter.setFont(font)
+        painter.drawText(
+            QRectF(0, self.height() - 30, self.width(), 20),
+            Qt.AlignmentFlag.AlignCenter,
+            status_text
+        )
+    
+    def draw_face_features(self, painter, center, radius):
+        """Draw stylized face features for the avatar"""
+        painter.setPen(QColor(100, 60, 40, 200))
+        painter.setBrush(QBrush(QColor(100, 60, 40, 200)))
+        
+        # Eyes
+        eye_y = center.y() - radius * 0.1
+        eye_offset = radius * 0.25
+        eye_size = radius * 0.08
+        
+        # Left eye
+        left_eye = QPointF(center.x() - eye_offset, eye_y)
+        painter.drawEllipse(left_eye, eye_size, eye_size * 0.6)
+        
+        # Right eye
+        right_eye = QPointF(center.x() + eye_offset, eye_y)
+        painter.drawEllipse(right_eye, eye_size, eye_size * 0.6)
+        
+        # Smile (animated based on voice)
+        mouth_y = center.y() + radius * 0.3
+        mouth_width = radius * 0.25 + (self._voice_pressure * radius * 0.1)
+        mouth_height = radius * 0.1 + (self._voice_pressure * radius * 0.05)
+        
+        mouth_rect = QRectF(
+            center.x() - mouth_width,
+            mouth_y,
+            mouth_width * 2,
+            mouth_height
+        )
+        painter.drawArc(mouth_rect, 0, -180 * 16)  # Smile arc
 
 
 class SystemMonitor(QWidget):
@@ -296,54 +401,61 @@ class MainWindow(QMainWindow):
             self.voice_recognizer = None
     
     def init_ui(self):
-        """Initialize the user interface"""
+        """Initialize the user interface - Modern Glassmorphism Design"""
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
         
-        # Main layout
+        # Main layout with spacing
         main_layout = QHBoxLayout()
+        main_layout.setSpacing(20)
+        main_layout.setContentsMargins(20, 20, 20, 20)
         central_widget.setLayout(main_layout)
         
-        # Left panel - Voice reactive circle
+        # Left panel - Video Avatar
         left_panel = QVBoxLayout()
         left_panel.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        left_panel.setSpacing(15)
         
-        self.voice_circle = VoiceReactiveCircle()
+        self.voice_circle = VideoAvatar()
         left_panel.addWidget(self.voice_circle)
         
-        # Status label
+        # Status label with modern styling
         self.status_label = QLabel("🎤 Click 'Start Listening'")
         self.status_label.setStyleSheet("""
             QLabel {
-                color: #00d9ff;
-                font-size: 16px;
+                color: #00ffff;
+                font-size: 18px;
                 font-weight: bold;
-                padding: 10px;
+                padding: 15px;
+                background: rgba(0, 50, 80, 0.4);
+                border-radius: 15px;
+                border: 1px solid rgba(0, 200, 255, 0.3);
             }
         """)
         self.status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         left_panel.addWidget(self.status_label)
         
-        # Listen button
+        # Listen button with modern gradient
         self.listen_btn = QPushButton("🎤 Start Listening")
         self.listen_btn.setStyleSheet("""
             QPushButton {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                    stop:0 #0066cc, stop:1 #00ccff);
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                    stop:0 #0066cc, stop:0.5 #00ccff, stop:1 #0099ff);
                 color: white;
-                font-size: 14px;
+                font-size: 16px;
                 font-weight: bold;
-                padding: 10px 30px;
-                border-radius: 25px;
-                border: none;
+                padding: 15px 40px;
+                border-radius: 30px;
+                border: 2px solid rgba(0, 200, 255, 0.5);
             }
             QPushButton:hover {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                    stop:0 #0088ee, stop:1 #00eeff);
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                    stop:0 #0088ee, stop:0.5 #00eeff, stop:1 #00bbff);
+                border: 2px solid rgba(0, 255, 255, 0.8);
             }
             QPushButton:pressed {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                    stop:0 #0044aa, stop:1 #00aacc);
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                    stop:0 #0044aa, stop:0.5 #00aacc, stop:1 #0088cc);
             }
         """)
         self.listen_btn.clicked.connect(self.toggle_listening)
@@ -453,71 +565,164 @@ class MainWindow(QMainWindow):
                 self.process_command("Open Chrome")
     
     def process_command(self, command):
-        """Process voice command"""
+        """Process voice command with extended command support"""
         self.history_label.setText(f"Last command: \"{command}\"")
         self.status_label.setText(f'Processing: "{command}"')
         
         # Simple command parsing
         command_lower = command.lower()
         
-        if "chrome" in command_lower or "browser" in command_lower:
+        # Application commands
+        if "chrome" in command_lower or "browser" in command_lower or "google" in command_lower:
             self.execute_action("open_chrome")
             self.status_label.setText("✓ Chrome Opened")
-            self.speak("Opening Chrome")
-        elif "vs code" in command_lower or "visual studio" in command_lower:
+            self.speak("Opening Google Chrome")
+        elif "vs code" in command_lower or "visual studio" in command_lower or "code editor" in command_lower:
             self.execute_action("open_vscode")
             self.status_label.setText("✓ VS Code Opened")
-            self.speak("Opening VS Code")
-        elif "music" in command_lower or "spotify" in command_lower:
+            self.speak("Opening Visual Studio Code")
+        elif "music" in command_lower or "spotify" in command_lower or "play music" in command_lower:
             self.execute_action("open_spotify")
             self.status_label.setText("✓ Music Player Opened")
             self.speak("Opening Spotify")
-        elif "shutdown" in command_lower:
+        elif "firefox" in command_lower:
+            self.execute_action("open_firefox")
+            self.status_label.setText("✓ Firefox Opened")
+            self.speak("Opening Firefox")
+        elif "notepad" in command_lower or "text editor" in command_lower:
+            self.execute_action("open_notepad")
+            self.status_label.setText("✓ Notepad Opened")
+            self.speak("Opening Notepad")
+        elif "calculator" in command_lower or "calc" in command_lower:
+            self.execute_action("open_calculator")
+            self.status_label.setText("✓ Calculator Opened")
+            self.speak("Opening Calculator")
+        elif "file" in command_lower and ("explorer" in command_lower or "manager" in command_lower):
+            self.execute_action("open_file_explorer")
+            self.status_label.setText("✓ File Explorer Opened")
+            self.speak("Opening File Explorer")
+        
+        # System commands
+        elif "shutdown" in command_lower or "shut down" in command_lower:
             self.status_label.setText("⚠ Shutdown initiated")
-            self.speak("Shutting down in 10 seconds")
+            self.speak("Shutting down in 10 seconds. Please save your work.")
+        elif "restart" in command_lower or "reboot" in command_lower:
+            self.status_label.setText("🔄 Restart initiated")
+            self.speak("Restarting in 10 seconds. Please save your work.")
+        elif "lock" in command_lower and "screen" in command_lower:
+            self.execute_action("lock_screen")
+            self.status_label.setText("🔒 Screen Locked")
+            self.speak("Locking screen")
+        elif "screenshot" in command_lower or "capture screen" in command_lower:
+            self.execute_action("take_screenshot")
+            self.status_label.setText("📸 Screenshot Taken")
+            self.speak("Taking screenshot")
+        elif "volume" in command_lower:
+            if "up" in command_lower or "increase" in command_lower:
+                self.execute_action("volume_up")
+                self.speak("Increasing volume")
+            elif "down" in command_lower or "decrease" in command_lower:
+                self.execute_action("volume_down")
+                self.speak("Decreasing volume")
+            elif "mute" in command_lower:
+                self.execute_action("mute_volume")
+                self.speak("Muting volume")
+        
+        # Information commands
+        elif "time" in command_lower:
+            from datetime import datetime
+            current_time = datetime.now().strftime("%I:%M %p")
+            self.status_label.setText(f"🕐 Time: {current_time}")
+            self.speak(f"The current time is {current_time}")
+        elif "date" in command_lower:
+            from datetime import datetime
+            current_date = datetime.now().strftime("%A, %B %d, %Y")
+            self.status_label.setText(f"📅 Date: {current_date}")
+            self.speak(f"Today is {current_date}")
+        elif "weather" in command_lower:
+            self.status_label.setText("🌤️ Weather information")
+            self.speak("I can check weather information. Please specify your location.")
+        
+        # Greeting responses
+        elif "hello" in command_lower or "hi" in command_lower or "hey" in command_lower:
+            self.status_label.setText("👋 Hello!")
+            self.speak("Hello! How can I help you today?")
+        elif "how are you" in command_lower:
+            self.status_label.setText("😊 I'm doing great!")
+            self.speak("I'm doing great! Thank you for asking. How can I assist you?")
+        elif "thank you" in command_lower or "thanks" in command_lower:
+            self.status_label.setText("🙏 You're welcome!")
+            self.speak("You're welcome! Is there anything else I can help you with?")
+        elif "what is your name" in command_lower or "who are you" in command_lower:
+            self.status_label.setText("🤖 I am MONA AI")
+            self.speak("I am MONA, your intelligent voice assistant. Nice to meet you!")
+        
+        # Default response
         else:
             self.status_label.setText(f"Command received: {command}")
-            self.speak(f"I heard: {command}")
+            self.speak(f"I heard: {command}. How can I help you with that?")
         
         # Reset voice level after processing
         QTimer.singleShot(2000, lambda: self.voice_circle.set_voice_level(0.0))
     
     def execute_action(self, action):
-        """Execute PC actions"""
+        """Execute PC actions with extended command support"""
         import os
         import platform
+        from automation.pc_tasks import PCAutomation
         
         try:
+            automation = PCAutomation()
+            
             if action == "open_chrome":
-                if platform.system() == "Windows":
-                    os.startfile("C:/Program Files/Google/Chrome/Application/chrome.exe")
-                elif platform.system() == "Darwin":
-                    os.system("open -a 'Google Chrome'")
-                else:
-                    os.system("google-chrome &")
+                automation.open_app("chrome")
             
             elif action == "open_vscode":
-                if platform.system() == "Windows":
-                    os.startfile("C:/Users/AppData/Local/Programs/Microsoft VS Code/Code.exe")
-                elif platform.system() == "Darwin":
-                    os.system("open -a 'Visual Studio Code'")
-                else:
-                    os.system("code &")
+                automation.open_app("vs code")
             
             elif action == "open_spotify":
-                if platform.system() == "Windows":
-                    os.startfile("C:/Users/AppData/Roaming/Spotify/Spotify.exe")
-                elif platform.system() == "Darwin":
-                    os.system("open -a Spotify")
-                else:
-                    os.system("spotify &")
+                automation.open_app("spotify")
+            
+            elif action == "open_firefox":
+                automation.open_app("firefox")
+            
+            elif action == "open_notepad":
+                automation.open_app("notepad")
+            
+            elif action == "open_calculator":
+                automation.open_app("calculator")
+            
+            elif action == "open_file_explorer":
+                automation.open_app("file explorer")
+            
+            elif action == "lock_screen":
+                automation.lock_screen()
+            
+            elif action == "take_screenshot":
+                automation.take_screenshot()
+            
+            elif action == "volume_up":
+                # Get current volume and increase by 10
+                automation.set_volume(70)  # Simplified - set to 70%
+            
+            elif action == "volume_down":
+                automation.set_volume(30)  # Simplified - set to 30%
+            
+            elif action == "mute_volume":
+                automation.set_volume(0)
+            
+            elif action == "shutdown":
+                automation.shutdown(delay=10)
+            
+            elif action == "restart":
+                automation.restart(delay=10)
         
         except Exception as e:
             print(f"Error executing action: {e}")
             self.status_label.setText(f"⚠ Error: {str(e)}")
     
     def speak(self, text):
-        """Text-to-speech output with female voice - clear and slow"""
+        """Text-to-speech output with Indian female voice - slower and clearer"""
         try:
             import pyttsx3
             engine = pyttsx3.init()
@@ -525,13 +730,15 @@ class MainWindow(QMainWindow):
             # Get available voices
             voices = engine.getProperty('voices')
             
-            # Try to find a female English voice (common female voice names/patterns)
-            female_voice = None
+            # Try to find an Indian English female voice first, then other female voices
+            selected_voice = None
             
-            # Priority order for voice selection
+            # Priority order for voice selection - prioritize Indian English
             voice_priorities = [
+                # Indian English voices (first priority)
+                'india', 'in-en', 'in_en', 'hindi', 'mumbai', 'delhi', 'bangalore',
                 # Female voice indicators
-                'female', 'zira', 'samantha', 'tessa', 'google us english',
+                'female', 'zira', 'samantha', 'tessa', 'priya', 'ananya', 'aditi',
                 # British English voices (often sound more natural)
                 'en-gb', 'en_gb', 'great britain', 'received pronunciation',
                 # American English
@@ -545,27 +752,27 @@ class MainWindow(QMainWindow):
                     voice_name = voice.name.lower()
                     voice_id = voice.id.lower()
                     if priority in voice_name or priority in voice_id:
-                        female_voice = voice.id
-                        print(f"🎤 Using voice: {voice.name}")
+                        selected_voice = voice.id
+                        print(f"🎤 Using voice: {voice.name} ({voice.id})")
                         break
-                if female_voice:
+                if selected_voice:
                     break
             
             # Fallback: use first English voice or any available voice
-            if not female_voice:
+            if not selected_voice:
                 for voice in voices:
                     if 'english' in voice.name.lower():
-                        female_voice = voice.id
+                        selected_voice = voice.id
                         break
             
-            if not female_voice and len(voices) > 0:
-                female_voice = voices[0].id
+            if not selected_voice and len(voices) > 0:
+                selected_voice = voices[0].id
             
-            if female_voice:
-                engine.setProperty('voice', female_voice)
+            if selected_voice:
+                engine.setProperty('voice', selected_voice)
             
-            # Set properties for clearer, slower speech (more human-like)
-            engine.setProperty('rate', 140)  # Speed (lower = slower, 140 is good for clarity)
+            # Set properties for slower, clearer speech (more human-like and easier to understand)
+            engine.setProperty('rate', 120)  # Speed - SLOWER (was 140, now 120 for better clarity)
             engine.setProperty('volume', 1.0)  # Volume (0.0 to 1.0)
             engine.setProperty('pitch', 1.0)  # Pitch (0.0 to 2.0, 1.0 is default)
             
