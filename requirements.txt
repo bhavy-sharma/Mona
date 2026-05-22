@@ -1,0 +1,22 @@
+# Requirements for Mona AI Assistant
+
+# UI Framework
+PyQt6>=6.4.0
+
+# Voice Recognition
+SpeechRecognition>=3.10.0
+pyttsx3>=2.90
+
+# System Monitoring
+psutil>=5.9.0
+
+# Automation
+pyautogui>=0.9.53
+PyAutoGUI>=0.9.53
+
+# Optional: For better audio handling
+# pyaudio>=0.2.13
+
+# Optional: For advanced AI features
+# openai>=1.0.0
+# requests>=2.31.0
